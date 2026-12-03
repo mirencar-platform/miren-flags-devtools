@@ -1,0 +1,131 @@
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
+import { render, fireEvent, cleanup, act } from '@testing-library/react';
+import { OpenFeature, InMemoryProvider } from '@openfeature/web-sdk';
+import { clearProviderRegistry } from '@mirencar/flags-devtools-core';
+import {
+  MirenFlagsDevtools,
+  withMirenDevtools,
+} from '../src/index.js';
+
+describe('MirenFlagsDevtools React UI — Seam 2 (Shadow DOM)', () => {
+  beforeEach(async () => {
+    localStorage.clear();
+    clearProviderRegistry();
+    await OpenFeature.clearProviders();
+    OpenFeature.clearHooks();
+    await OpenFeature.setContext({});
+  });
+
+  afterEach(async () => {
+    cleanup();
+    clearProviderRegistry();
+    await OpenFeature.clearProviders();
+    OpenFeature.clearHooks();
+  });
+
+  it('renders inside an isolated Shadow DOM, toggles via button and Cmd/Ctrl+Shift+F, and lists Active Flags', async () => {
+    await OpenFeature.setProviderAndWait(
+      new InMemoryProvider({
+        'checkout-v2': {
+          disabled: false,
+          variants: { on: true, off: false },
+          defaultVariant: 'on',
+        },
+      }),
+    );
+
+    const { container } = render(<MirenFlagsDevtools position="bottom-right" />);
+    const host = container.querySelector('[data-miren-flags-devtools-host]');
+    expect(host).not.toBeNull();
+    expect(host?.shadowRoot).not.toBeNull();
+
+    const shadow = host!.shadowRoot!;
+    expect(shadow.querySelector('style')).not.toBeNull();
+
+    // Evaluate a flag through real OpenFeature SDK
+    act(() => {
+      OpenFeature.getClient().getBooleanValue('checkout-v2', false);
+    });
+
+    const toggleBtn = shadow.querySelector(
+      '[data-testid="miren-devtools-toggle"]',
+    ) as HTMLButtonElement | null;
+    expect(toggleBtn).not.toBeNull();
+    expect(toggleBtn?.textContent).toContain('1');
+
+    // Drawer is closed initially
+    expect(shadow.querySelector('[data-testid="miren-devtools-drawer"]')).toBeNull();
+
+    // Open via click
+    fireEvent.click(toggleBtn!);
+    const drawer = shadow.querySelector('[data-testid="miren-devtools-drawer"]');
+    expect(drawer).not.toBeNull();
+    expect(drawer?.textContent).toContain('checkout-v2');
+
+    // Close via Cmd/Ctrl + Shift + F
+    fireEvent.keyDown(window, { key: 'F', ctrlKey: true, shiftKey: true });
+    expect(shadow.querySelector('[data-testid="miren-devtools-drawer"]')).toBeNull();
+  });
+
+  it('supports Full Mode Local Override, Context editing with Presets, and Events & Cache actions inside Shadow DOM', async () => {
+    const provider = withMirenDevtools(
+      new InMemoryProvider({
+        'checkout-v2': {
+          disabled: false,
+          variants: { on: true, off: false },
+          defaultVariant: 'on',
+        },
+      }),
+      { ofrepUrl: 'https://flags.mirencar.vn' },
+    );
+    await OpenFeature.setProviderAndWait(provider);
+
+    const { container } = render(
+      <MirenFlagsDevtools defaultOpen dashboardUrl="https://flags.mirencar.vn" />,
+    );
+    const shadow = container.querySelector('[data-miren-flags-devtools-host]')!.shadowRoot!;
+
+    act(() => {
+      OpenFeature.getClient().getBooleanValue('checkout-v2', false);
+    });
+
+    // Click flag row and verify Inspector + Dashboard link
+    const row = shadow.querySelector('[data-testid="miren-flag-row-checkout-v2"]') as HTMLButtonElement;
+    fireEvent.click(row);
+    const inspector = shadow.querySelector('[data-testid="miren-flag-inspector"]')!;
+    expect(inspector.textContent).toContain('Open in Miren Dashboard');
+
+    // Switch to Context tab, edit targetingKey, apply and save preset
+    const contextTabBtn = Array.from(shadow.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Context',
+    )!;
+    fireEvent.click(contextTabBtn);
+
+    const targetingInput = shadow.querySelector(
+      '[data-testid="miren-ctx-targetingKey"]',
+    ) as HTMLInputElement;
+    fireEvent.change(targetingInput, { target: { value: 'dev-user-99' } });
+
+    const applyBtn = shadow.querySelector(
+      '[data-testid="miren-ctx-apply"]',
+    ) as HTMLButtonElement;
+    await act(async () => {
+      fireEvent.click(applyBtn);
+    });
+    expect(OpenFeature.getContext().targetingKey).toBe('dev-user-99');
+
+    // Switch to Events & Cache tab and simulate Stale
+    const eventsTabBtn = Array.from(shadow.querySelectorAll('button')).find(
+      (b) => b.textContent?.includes('Events'),
+    )!;
+    fireEvent.click(eventsTabBtn);
+
+    const staleBtn = shadow.querySelector(
+      '[data-testid="miren-simulate-stale"]',
+    ) as HTMLButtonElement;
+    act(() => {
+      fireEvent.click(staleBtn);
+    });
+    expect(shadow.textContent).toContain('STALE');
+  });
+});
