@@ -1,10 +1,13 @@
 export { MirenFlagsDevtools } from './MirenFlagsDevtools.js';
 export type { MirenFlagsDevtoolsProps } from './MirenFlagsDevtools.js';
+export type { Locale } from './i18n.js';
+export type { ThemeMode } from './theme.js';
 export {
   buildEvaluationContext,
   buildRedactedOfrepCurl,
   createMirenDevtoolsController,
   formatContextJson,
+  readOfrepCacheSnapshot,
   redactSecrets,
   splitEvaluationContext,
   withMirenDevtools,

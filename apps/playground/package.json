@@ -10,7 +10,7 @@
   },
   "dependencies": {
     "@mirencar/flags-devtools": "workspace:*",
-    "@openfeature/ofrep-web-provider": "^0.5.0",
+    "@openfeature/ofrep-web-provider": "^0.4.3",
     "@openfeature/web-sdk": "^1.10.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

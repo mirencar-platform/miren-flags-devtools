@@ -85,8 +85,13 @@ export function readOfrepCacheSnapshot(
     if (!raw) continue;
     try {
       const parsed = JSON.parse(raw) as Record<string, unknown>;
+      const rawWrittenAt = parsed['writtenAt'];
       const writtenAt =
-        typeof parsed['writtenAt'] === 'number' ? parsed['writtenAt'] : 0;
+        typeof rawWrittenAt === 'number'
+          ? rawWrittenAt
+          : typeof rawWrittenAt === 'string'
+            ? Date.parse(rawWrittenAt) || 0
+            : 0;
       const etag =
         typeof parsed['etag'] === 'string' ? parsed['etag'] : undefined;
       const flags = parseCachedFlags(parsed['flags'] ?? parsed['data']);

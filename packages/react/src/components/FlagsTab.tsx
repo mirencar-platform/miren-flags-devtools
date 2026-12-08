@@ -4,7 +4,15 @@ import type {
   FlagValue,
   FlagValueType,
 } from '@mirencar/flags-devtools-core';
+import type { Translations } from '../i18n.js';
 import { FlagInspector } from './FlagInspector.js';
+import {
+  AlertTriangleIcon,
+  SearchIcon,
+  SparklesIcon,
+  TrashIcon,
+} from './Icons.js';
+import { Tooltip } from './Tooltip.js';
 
 export type FlagFilter = 'all' | 'active' | 'issues' | 'unused' | 'overridden';
 
@@ -13,7 +21,10 @@ export interface FlagsTabProps {
   fullMode: boolean;
   overrideCount: number;
   dashboardUrl?: string;
+  projectId?: string;
+  environmentId?: string;
   buildFlagUrl?: (flagKey: string) => string;
+  t: Translations;
   onSetOverride: (flagKey: string, valueType: FlagValueType, value: FlagValue) => void;
   onClearOverride: (flagKey: string) => void;
   onClearAllOverrides: () => void;
@@ -24,7 +35,10 @@ export function FlagsTab({
   fullMode,
   overrideCount,
   dashboardUrl,
+  projectId,
+  environmentId,
   buildFlagUrl,
+  t,
   onSetOverride,
   onClearOverride,
   onClearAllOverrides,
@@ -64,39 +78,51 @@ export function FlagsTab({
   const selectedFlag =
     filtered.find((f) => f.flagKey === selectedKey) ?? filtered[0] ?? null;
 
+  const filterItems: ReadonlyArray<{
+    key: FlagFilter;
+    label: string;
+    count: number;
+    tooltip: string;
+  }> = [
+    { key: 'all', label: t.filterAll, count: counts.all, tooltip: t.filterTooltips.all },
+    { key: 'active', label: t.filterActive, count: counts.active, tooltip: t.filterTooltips.active },
+    { key: 'issues', label: t.filterIssues, count: counts.issues, tooltip: t.filterTooltips.issues },
+    { key: 'unused', label: t.filterUnused, count: counts.unused, tooltip: t.filterTooltips.unused },
+    { key: 'overridden', label: t.filterOverridden, count: counts.overridden, tooltip: t.filterTooltips.overridden },
+  ];
+
   return (
     <div className="mfd-split">
       <div className="mfd-list-pane">
         <div className="mfd-toolbar">
-          <input
-            className="mfd-input"
-            placeholder="Search flags..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            data-testid="miren-flags-search"
-          />
+          <div className="mfd-search-wrap">
+            <span className="mfd-search-icon">
+              <SearchIcon size={13} />
+            </span>
+            <input
+              className="mfd-input mfd-input--search"
+              placeholder={t.searchFlagsPlaceholder}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              data-testid="miren-flags-search"
+            />
+          </div>
+
           <div className="mfd-filter-row">
-            {(
-              [
-                ['all', `All (${counts.all})`],
-                ['active', `Active (${counts.active})`],
-                ['issues', `Issues (${counts.issues})`],
-                ['unused', `Unused (${counts.unused})`],
-                ['overridden', `Overridden (${counts.overridden})`],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                data-testid={`miren-filter-${key}`}
-                className={`mfd-tab ${filter === key ? 'mfd-tab--active' : ''}`}
-                style={{ padding: '2px 7px', fontSize: '11px' }}
-                onClick={() => setFilter(key)}
-              >
-                {label}
-              </button>
+            {filterItems.map((item) => (
+              <Tooltip key={item.key} content={item.tooltip} placement="bottom">
+                <button
+                  type="button"
+                  data-testid={`miren-filter-${item.key}`}
+                  className={`mfd-filter-chip ${filter === item.key ? 'mfd-filter-chip--active' : ''}`}
+                  onClick={() => setFilter(item.key)}
+                >
+                  {item.label} ({item.count})
+                </button>
+              </Tooltip>
             ))}
           </div>
+
           {fullMode && overrideCount > 0 && (
             <button
               type="button"
@@ -104,14 +130,15 @@ export function FlagsTab({
               onClick={onClearAllOverrides}
               data-testid="miren-reset-all-overrides"
             >
-              Reset All Overrides ({overrideCount})
+              <TrashIcon size={12} />
+              {t.resetAllOverrides} ({overrideCount})
             </button>
           )}
         </div>
 
         <div className="mfd-list">
           {filtered.length === 0 ? (
-            <div className="mfd-empty">No matching flags.</div>
+            <div className="mfd-empty">{t.noMatchingFlags}</div>
           ) : (
             filtered.map((flag) => (
               <button
@@ -126,9 +153,17 @@ export function FlagsTab({
                 onClick={() => setSelectedKey(flag.flagKey)}
               >
                 <span className="mfd-flag-key">
-                  {flag.status === 'issue' ? '⚠ ' : ''}
-                  {flag.overridden ? '★ ' : ''}
-                  {flag.flagKey}
+                  {flag.status === 'issue' && (
+                    <span style={{ color: 'var(--red)', display: 'inline-flex' }}>
+                      <AlertTriangleIcon size={13} />
+                    </span>
+                  )}
+                  {flag.overridden && (
+                    <span style={{ color: 'var(--purple)', display: 'inline-flex' }}>
+                      <SparklesIcon size={13} />
+                    </span>
+                  )}
+                  <span>{flag.flagKey}</span>
                 </span>
                 <span className="mfd-flag-val">
                   {typeof flag.value === 'object'
@@ -147,12 +182,15 @@ export function FlagsTab({
             flag={selectedFlag}
             fullMode={fullMode}
             dashboardUrl={dashboardUrl}
+            projectId={projectId}
+            environmentId={environmentId}
             buildFlagUrl={buildFlagUrl}
+            t={t}
             onSetOverride={onSetOverride}
             onClearOverride={onClearOverride}
           />
         ) : (
-          <div className="mfd-empty">Select a flag to inspect details.</div>
+          <div className="mfd-empty">{t.selectFlagPrompt}</div>
         )}
       </div>
     </div>

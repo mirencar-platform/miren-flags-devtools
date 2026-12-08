@@ -6,11 +6,15 @@ import {
   type EvaluationContext,
   type StandardContext,
 } from '@mirencar/flags-devtools-core';
+import type { Translations } from '../i18n.js';
+import { CloseIcon } from './Icons.js';
+import { InfoHint } from './Tooltip.js';
 
 export interface ContextTabProps {
   context: EvaluationContext;
   contextVersion: number;
   presets: ContextPreset[];
+  t: Translations;
   onApplyContext: (context: EvaluationContext) => Promise<void>;
   onSavePreset: (name: string, context: EvaluationContext) => void;
   onDeletePreset: (id: string) => void;
@@ -20,6 +24,7 @@ export function ContextTab({
   context,
   contextVersion,
   presets,
+  t,
   onApplyContext,
   onSavePreset,
   onDeletePreset,
@@ -72,12 +77,12 @@ export function ContextTab({
       try {
         const parsed = JSON.parse(trimmed) as unknown;
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-          setJsonError('Extra attributes must be a JSON object');
+          setJsonError(t.extraJsonObjectError);
           return null;
         }
         parsedExtra = parsed as Record<string, unknown>;
       } catch (err) {
-        setJsonError(err instanceof Error ? err.message : 'Invalid JSON');
+        setJsonError(err instanceof Error ? err.message : t.invalidJson);
         return null;
       }
     }
@@ -111,32 +116,39 @@ export function ContextTab({
       <div className="mfd-inspector-pane" style={{ width: '62%' }}>
         {externalChanged && (
           <div className="mfd-banner" data-testid="miren-context-sync-banner">
-            <span>Context updated by app while you have unsaved edits.</span>
+            <span>{t.contextSyncBanner}</span>
             <button
               type="button"
               className="mfd-btn mfd-btn--sm"
               onClick={() => syncFromContext(context)}
               data-testid="miren-context-sync-btn"
             >
-              Sync
+              {t.sync}
             </button>
           </div>
         )}
 
-        <div className="mfd-section-title" style={{ marginTop: 0 }}>
-          Standard Context (Miren Flags)
+        <div className="mfd-section-header" style={{ marginTop: 0 }}>
+          <div className="mfd-section-title">
+            {t.standardContextTitle}
+            <InfoHint text={t.standardContextTooltip} />
+          </div>
         </div>
+
         <div
           style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            gap: '8px',
+            gap: '10px',
           }}
         >
           <label>
-            <div className="mfd-kv-label">targetingKey</div>
+            <div className="mfd-kv-label">
+              <span className="mfd-mono">targetingKey</span>
+              <InfoHint text={t.fieldTooltips.targetingKey} />
+            </div>
             <input
-              className="mfd-input"
+              className="mfd-input mfd-mono"
               value={standard.targetingKey ?? ''}
               onChange={(e) => updateField('targetingKey', e.target.value)}
               placeholder="user-123"
@@ -144,14 +156,17 @@ export function ContextTab({
             />
           </label>
           <label>
-            <div className="mfd-kv-label">platform</div>
+            <div className="mfd-kv-label">
+              <span className="mfd-mono">platform</span>
+              <InfoHint text={t.fieldTooltips.platform} />
+            </div>
             <select
               className="mfd-select"
               value={standard.platform ?? ''}
               onChange={(e) => updateField('platform', e.target.value)}
               data-testid="miren-ctx-platform"
             >
-              <option value="">(omit)</option>
+              <option value="">{t.omitOption}</option>
               <option value="web">web</option>
               <option value="backend">backend</option>
               <option value="android">android</option>
@@ -159,9 +174,12 @@ export function ContextTab({
             </select>
           </label>
           <label>
-            <div className="mfd-kv-label">appVersion (SemVer)</div>
+            <div className="mfd-kv-label">
+              <span className="mfd-mono">appVersion</span> (SemVer)
+              <InfoHint text={t.fieldTooltips.appVersion} />
+            </div>
             <input
-              className="mfd-input"
+              className="mfd-input mfd-mono"
               value={standard.appVersion ?? ''}
               onChange={(e) => updateField('appVersion', e.target.value)}
               placeholder="1.4.0"
@@ -169,9 +187,12 @@ export function ContextTab({
             />
           </label>
           <label>
-            <div className="mfd-kv-label">osVersion</div>
+            <div className="mfd-kv-label">
+              <span className="mfd-mono">osVersion</span>
+              <InfoHint text={t.fieldTooltips.osVersion} />
+            </div>
             <input
-              className="mfd-input"
+              className="mfd-input mfd-mono"
               value={standard.osVersion ?? ''}
               onChange={(e) => updateField('osVersion', e.target.value)}
               placeholder="macOS 15"
@@ -179,9 +200,12 @@ export function ContextTab({
             />
           </label>
           <label>
-            <div className="mfd-kv-label">deviceId</div>
+            <div className="mfd-kv-label">
+              <span className="mfd-mono">deviceId</span>
+              <InfoHint text={t.fieldTooltips.deviceId} />
+            </div>
             <input
-              className="mfd-input"
+              className="mfd-input mfd-mono"
               value={standard.deviceId ?? ''}
               onChange={(e) => updateField('deviceId', e.target.value)}
               placeholder="dev-device-01"
@@ -189,9 +213,12 @@ export function ContextTab({
             />
           </label>
           <label>
-            <div className="mfd-kv-label">locale</div>
+            <div className="mfd-kv-label">
+              <span className="mfd-mono">locale</span>
+              <InfoHint text={t.fieldTooltips.locale} />
+            </div>
             <input
-              className="mfd-input"
+              className="mfd-input mfd-mono"
               value={standard.locale ?? ''}
               onChange={(e) => updateField('locale', e.target.value)}
               placeholder="vi-VN"
@@ -200,7 +227,12 @@ export function ContextTab({
           </label>
         </div>
 
-        <div className="mfd-section-title">Extra JSON Attributes</div>
+        <div className="mfd-section-header">
+          <div className="mfd-section-title">
+            {t.extraJsonTitle}
+            <InfoHint text={t.extraJsonTooltip} />
+          </div>
+        </div>
         <textarea
           className="mfd-textarea"
           rows={4}
@@ -212,12 +244,12 @@ export function ContextTab({
           data-testid="miren-ctx-extra"
         />
         {jsonError && (
-          <div style={{ color: '#fca5a5', fontSize: '11px', marginTop: '4px' }}>
+          <div style={{ color: 'var(--red-text)', fontSize: '11.5px', marginTop: '4px' }}>
             {jsonError}
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+        <div style={{ display: 'flex', gap: '8px', marginTop: '12px' }}>
           <button
             type="button"
             className="mfd-btn mfd-btn--primary"
@@ -225,14 +257,14 @@ export function ContextTab({
             onClick={handleApply}
             data-testid="miren-ctx-apply"
           >
-            {applying ? 'Applying...' : 'Apply Context'}
+            {applying ? t.applying : t.applyContext}
           </button>
           <button
             type="button"
             className="mfd-btn"
             onClick={() => syncFromContext(context)}
           >
-            Revert Draft
+            {t.revertDraft}
           </button>
         </div>
       </div>
@@ -246,13 +278,14 @@ export function ContextTab({
         }}
       >
         <div className="mfd-toolbar">
-          <div className="mfd-section-title" style={{ margin: 0 }}>
-            Context Presets ({presets.length})
+          <div className="mfd-section-title">
+            {t.contextPresetsTitle} ({presets.length})
+            <InfoHint text={t.contextPresetsTooltip} placement="bottom" />
           </div>
           <div style={{ display: 'flex', gap: '6px' }}>
             <input
               className="mfd-input"
-              placeholder="Preset name (e.g. QA VIP)"
+              placeholder={t.presetNamePlaceholder}
               value={presetName}
               onChange={(e) => setPresetName(e.target.value)}
               data-testid="miren-preset-name"
@@ -263,14 +296,14 @@ export function ContextTab({
               onClick={handleSavePreset}
               data-testid="miren-preset-save"
             >
-              Save
+              {t.save}
             </button>
           </div>
         </div>
 
         <div className="mfd-list">
           {presets.length === 0 ? (
-            <div className="mfd-empty">No saved Context Presets yet.</div>
+            <div className="mfd-empty">{t.noPresetsYet}</div>
           ) : (
             presets.map((preset) => (
               <div
@@ -295,17 +328,19 @@ export function ContextTab({
                   data-testid={`miren-preset-load-${preset.name}`}
                 >
                   <div className="mfd-flag-key">{preset.name}</div>
-                  <div style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
-                    {String(preset.context.targetingKey ?? 'no targetingKey')}
+                  <div className="mfd-mono" style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+                    {String(preset.context.targetingKey ?? t.noTargetingKey)}
                   </div>
                 </button>
                 <button
                   type="button"
-                  className="mfd-btn mfd-btn--sm mfd-btn--danger"
+                  className="mfd-btn mfd-btn--sm mfd-btn--danger mfd-btn--icon"
                   onClick={() => onDeletePreset(preset.id)}
                   data-testid={`miren-preset-delete-${preset.name}`}
+                  title={t.deletePresetTooltip}
+                  aria-label={t.deletePresetTooltip}
                 >
-                  ×
+                  <CloseIcon size={12} />
                 </button>
               </div>
             ))

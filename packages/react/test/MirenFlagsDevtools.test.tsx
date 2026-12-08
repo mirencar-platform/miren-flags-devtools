@@ -1,13 +1,10 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, fireEvent, cleanup, act } from '@testing-library/react';
-import { OpenFeature, InMemoryProvider } from '@openfeature/web-sdk';
-import { clearProviderRegistry } from '@mirencar/flags-devtools-core';
-import {
-  MirenFlagsDevtools,
-  withMirenDevtools,
-} from '../src/index.js';
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { render, fireEvent, cleanup, act } from "@testing-library/react";
+import { OpenFeature, InMemoryProvider } from "@openfeature/web-sdk";
+import { clearProviderRegistry } from "@mirencar/flags-devtools-core";
+import { MirenFlagsDevtools, withMirenDevtools } from "../src/index.js";
 
-describe('MirenFlagsDevtools React UI — Seam 2 (Shadow DOM)', () => {
+describe("MirenFlagsDevtools React UI — Seam 2 (Shadow DOM)", () => {
   beforeEach(async () => {
     localStorage.clear();
     clearProviderRegistry();
@@ -23,88 +20,111 @@ describe('MirenFlagsDevtools React UI — Seam 2 (Shadow DOM)', () => {
     OpenFeature.clearHooks();
   });
 
-  it('renders inside an isolated Shadow DOM, toggles via button and Cmd/Ctrl+Shift+F, and lists Active Flags', async () => {
+  it("renders inside an isolated Shadow DOM, toggles via button and Cmd/Ctrl+Shift+F, and lists Active Flags", async () => {
     await OpenFeature.setProviderAndWait(
       new InMemoryProvider({
-        'checkout-v2': {
+        "checkout-v2": {
           disabled: false,
           variants: { on: true, off: false },
-          defaultVariant: 'on',
+          defaultVariant: "on",
         },
       }),
     );
 
-    const { container } = render(<MirenFlagsDevtools position="bottom-right" />);
-    const host = container.querySelector('[data-miren-flags-devtools-host]');
+    const { container } = render(
+      <MirenFlagsDevtools position="bottom-right" />,
+    );
+    const host = container.querySelector("[data-miren-flags-devtools-host]");
     expect(host).not.toBeNull();
     expect(host?.shadowRoot).not.toBeNull();
 
     const shadow = host!.shadowRoot!;
-    expect(shadow.querySelector('style')).not.toBeNull();
+    expect(shadow.querySelector("style")).not.toBeNull();
 
     // Evaluate a flag through real OpenFeature SDK
     act(() => {
-      OpenFeature.getClient().getBooleanValue('checkout-v2', false);
+      OpenFeature.getClient().getBooleanValue("checkout-v2", false);
     });
 
     const toggleBtn = shadow.querySelector(
       '[data-testid="miren-devtools-toggle"]',
     ) as HTMLButtonElement | null;
     expect(toggleBtn).not.toBeNull();
-    expect(toggleBtn?.textContent).toContain('1');
+    expect(toggleBtn?.textContent).toContain("1");
 
     // Drawer is closed initially
-    expect(shadow.querySelector('[data-testid="miren-devtools-drawer"]')).toBeNull();
+    expect(
+      shadow.querySelector('[data-testid="miren-devtools-drawer"]'),
+    ).toBeNull();
 
     // Open via click
     fireEvent.click(toggleBtn!);
-    const drawer = shadow.querySelector('[data-testid="miren-devtools-drawer"]');
+    const drawer = shadow.querySelector(
+      '[data-testid="miren-devtools-drawer"]',
+    );
     expect(drawer).not.toBeNull();
-    expect(drawer?.textContent).toContain('checkout-v2');
+    expect(drawer?.textContent).toContain("checkout-v2");
 
     // Close via Cmd/Ctrl + Shift + F
-    fireEvent.keyDown(window, { key: 'F', ctrlKey: true, shiftKey: true });
-    expect(shadow.querySelector('[data-testid="miren-devtools-drawer"]')).toBeNull();
+    fireEvent.keyDown(window, { key: "F", ctrlKey: true, shiftKey: true });
+    expect(
+      shadow.querySelector('[data-testid="miren-devtools-drawer"]'),
+    ).toBeNull();
   });
 
-  it('supports Full Mode Local Override, Context editing with Presets, and Events & Cache actions inside Shadow DOM', async () => {
+  it("supports Full Mode Local Override, Context editing with Presets, and Events & Cache actions inside Shadow DOM", async () => {
     const provider = withMirenDevtools(
       new InMemoryProvider({
-        'checkout-v2': {
+        "checkout-v2": {
           disabled: false,
           variants: { on: true, off: false },
-          defaultVariant: 'on',
+          defaultVariant: "on",
         },
       }),
-      { ofrepUrl: 'https://flags.mirencar.vn' },
+      { ofrepUrl: "https://flags.mirencar.com" },
     );
     await OpenFeature.setProviderAndWait(provider);
 
     const { container } = render(
-      <MirenFlagsDevtools defaultOpen dashboardUrl="https://flags.mirencar.vn" />,
+      <MirenFlagsDevtools
+        defaultOpen
+        dashboardUrl="https://flags.mirencar.com"
+        projectId="proj-1"
+        environmentId="env-dev"
+      />,
     );
-    const shadow = container.querySelector('[data-miren-flags-devtools-host]')!.shadowRoot!;
+    const shadow = container.querySelector(
+      "[data-miren-flags-devtools-host]",
+    )!.shadowRoot!;
 
     act(() => {
-      OpenFeature.getClient().getBooleanValue('checkout-v2', false);
+      OpenFeature.getClient().getBooleanValue("checkout-v2", false);
     });
 
-    // Click flag row and verify Inspector + Dashboard link
-    const row = shadow.querySelector('[data-testid="miren-flag-row-checkout-v2"]') as HTMLButtonElement;
+    // Click flag row and verify Inspector + Miren Dashboard link
+    const row = shadow.querySelector(
+      '[data-testid="miren-flag-row-checkout-v2"]',
+    ) as HTMLButtonElement;
     fireEvent.click(row);
-    const inspector = shadow.querySelector('[data-testid="miren-flag-inspector"]')!;
-    expect(inspector.textContent).toContain('Open in Miren Dashboard');
+    const inspector = shadow.querySelector(
+      '[data-testid="miren-flag-inspector"]',
+    )!;
+    const dashboardLink = inspector.querySelector("a");
+    expect(dashboardLink?.textContent).toContain("Open in Miren Dashboard");
+    expect(dashboardLink?.getAttribute("href")).toBe(
+      "https://flags.mirencar.com/?project=proj-1&environment=env-dev",
+    );
 
     // Switch to Context tab, edit targetingKey, apply and save preset
-    const contextTabBtn = Array.from(shadow.querySelectorAll('button')).find(
-      (b) => b.textContent?.trim() === 'Context',
+    const contextTabBtn = Array.from(shadow.querySelectorAll("button")).find(
+      (b) => b.textContent?.trim() === "Context",
     )!;
     fireEvent.click(contextTabBtn);
 
     const targetingInput = shadow.querySelector(
       '[data-testid="miren-ctx-targetingKey"]',
     ) as HTMLInputElement;
-    fireEvent.change(targetingInput, { target: { value: 'dev-user-99' } });
+    fireEvent.change(targetingInput, { target: { value: "dev-user-99" } });
 
     const applyBtn = shadow.querySelector(
       '[data-testid="miren-ctx-apply"]',
@@ -112,11 +132,11 @@ describe('MirenFlagsDevtools React UI — Seam 2 (Shadow DOM)', () => {
     await act(async () => {
       fireEvent.click(applyBtn);
     });
-    expect(OpenFeature.getContext().targetingKey).toBe('dev-user-99');
+    expect(OpenFeature.getContext().targetingKey).toBe("dev-user-99");
 
     // Switch to Events & Cache tab and simulate Stale
-    const eventsTabBtn = Array.from(shadow.querySelectorAll('button')).find(
-      (b) => b.textContent?.includes('Events'),
+    const eventsTabBtn = Array.from(shadow.querySelectorAll("button")).find(
+      (b) => b.textContent?.includes("Events"),
     )!;
     fireEvent.click(eventsTabBtn);
 
@@ -126,6 +146,64 @@ describe('MirenFlagsDevtools React UI — Seam 2 (Shadow DOM)', () => {
     act(() => {
       fireEvent.click(staleBtn);
     });
-    expect(shadow.textContent).toContain('STALE');
+    expect(shadow.textContent).toContain("STALE");
+  });
+
+  it("supports switching between English and Vietnamese (preserving technical terms), Dark/Light theme, and renders tooltips", async () => {
+    const provider = withMirenDevtools(
+      new InMemoryProvider({
+        "dark-checkout": {
+          disabled: false,
+          variants: { on: true, off: false },
+          defaultVariant: "on",
+        },
+      }),
+    );
+    await OpenFeature.setProviderAndWait(provider);
+
+    const { container } = render(
+      <MirenFlagsDevtools defaultOpen defaultLocale="en" defaultTheme="dark" />,
+    );
+    const shadow = container.querySelector(
+      "[data-miren-flags-devtools-host]",
+    )!.shadowRoot!;
+
+    act(() => {
+      OpenFeature.getClient().getBooleanValue("dark-checkout", false);
+    });
+
+    const root = shadow.querySelector('[data-testid="miren-devtools-root"]')!;
+    expect(root.getAttribute("data-theme")).toBe("dark");
+    expect(root.getAttribute("data-locale")).toBe("en");
+    expect(shadow.textContent).toContain("Current Value");
+    expect(shadow.querySelectorAll('[data-testid="miren-info-hint"]').length).toBeGreaterThan(0);
+
+    // Switch to Vietnamese
+    const viBtn = shadow.querySelector(
+      '[data-testid="miren-locale-vi"]',
+    ) as HTMLButtonElement;
+    fireEvent.click(viBtn);
+
+    expect(root.getAttribute("data-locale")).toBe("vi");
+    expect(shadow.textContent).toContain("Giá trị hiện tại");
+    expect(shadow.textContent).toContain("Local Override");
+    expect(shadow.textContent).toContain("Đóng");
+
+    // Switch to Light theme
+    const lightBtn = shadow.querySelector(
+      '[data-testid="miren-theme-light"]',
+    ) as HTMLButtonElement;
+    fireEvent.click(lightBtn);
+    expect(root.getAttribute("data-theme")).toBe("light");
+
+    // Toggle boolean override via switch
+    const toggleSwitch = shadow.querySelector(
+      '[data-testid="miren-override-switch"]',
+    ) as HTMLButtonElement;
+    expect(toggleSwitch.getAttribute("aria-checked")).toBe("true");
+    act(() => {
+      fireEvent.click(toggleSwitch);
+    });
+    expect(OpenFeature.getClient().getBooleanValue("dark-checkout", true)).toBe(false);
   });
 });

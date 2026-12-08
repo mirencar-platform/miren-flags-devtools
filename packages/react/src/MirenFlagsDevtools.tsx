@@ -11,28 +11,56 @@ import {
   type FlagRecord,
 } from '@mirencar/flags-devtools-core';
 import { DEVTOOLS_STYLES } from './styles.js';
+import {
+  loadStoredLocale,
+  saveStoredLocale,
+  TRANSLATIONS,
+  type Locale,
+} from './i18n.js';
+import {
+  loadStoredTheme,
+  saveStoredTheme,
+  type ThemeMode,
+} from './theme.js';
 import { ContextTab } from './components/ContextTab.js';
 import { EventsCacheTab } from './components/EventsCacheTab.js';
 import { FlagsTab } from './components/FlagsTab.js';
+import {
+  ActivityIcon,
+  CloseIcon,
+  FlagIcon,
+  MoonIcon,
+  SlidersIcon,
+  SunIcon,
+} from './components/Icons.js';
+import { Tooltip } from './components/Tooltip.js';
 
 export interface MirenFlagsDevtoolsProps {
   dashboardUrl?: string;
+  projectId?: string;
+  environmentId?: string;
   buildFlagUrl?: (flagKey: string) => string;
   ofrepUrl?: string;
   domain?: string;
   defaultOpen?: boolean;
   position?: 'bottom-left' | 'bottom-right';
+  defaultLocale?: Locale;
+  defaultTheme?: ThemeMode;
 }
 
 type ActiveTab = 'flags' | 'context' | 'events';
 
 export function MirenFlagsDevtools({
   dashboardUrl,
+  projectId,
+  environmentId,
   buildFlagUrl,
   ofrepUrl,
   domain,
   defaultOpen = false,
   position = 'bottom-right',
+  defaultLocale = 'en',
+  defaultTheme = 'dark',
 }: MirenFlagsDevtoolsProps) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [shadowContainer, setShadowContainer] = useState<HTMLDivElement | null>(
@@ -40,7 +68,25 @@ export function MirenFlagsDevtools({
   );
   const [isOpen, setIsOpen] = useState(defaultOpen);
   const [activeTab, setActiveTab] = useState<ActiveTab>('flags');
-  const [drawerHeight, setDrawerHeight] = useState(360);
+  const [drawerHeight, setDrawerHeight] = useState(380);
+  const [locale, setLocale] = useState<Locale>(() =>
+    loadStoredLocale(defaultLocale),
+  );
+  const [theme, setTheme] = useState<ThemeMode>(() =>
+    loadStoredTheme(defaultTheme),
+  );
+
+  const t = TRANSLATIONS[locale];
+
+  const handleSetLocale = (next: Locale) => {
+    setLocale(next);
+    saveStoredLocale(next);
+  };
+
+  const handleSetTheme = (next: ThemeMode) => {
+    setTheme(next);
+    saveStoredTheme(next);
+  };
 
   const controller = useMemo(
     () => createMirenDevtoolsController({ domain, ofrepUrl }),
@@ -110,7 +156,7 @@ export function MirenFlagsDevtools({
     const onMouseMove = (moveEvent: MouseEvent) => {
       const delta = startY - moveEvent.clientY;
       const next = Math.min(
-        Math.max(startHeight + delta, 200),
+        Math.max(startHeight + delta, 220),
         Math.floor(window.innerHeight * 0.85),
       );
       setDrawerHeight(next);
@@ -129,18 +175,28 @@ export function MirenFlagsDevtools({
   const activeCount = allFlags.filter((f) => f.status !== 'unused').length;
   const issueCount = allFlags.filter((f) => f.status === 'issue').length;
   const overrideCount = Object.keys(snapshot.overrides).length;
+  const statusLabel =
+    t.providerStatusLabel[snapshot.providerStatus] ?? snapshot.providerStatus;
+  const statusTooltip =
+    t.providerStatusTooltip[snapshot.providerStatus] ?? '';
 
   const ui = (
-    <>
+    <div
+      className="mfd-root"
+      data-theme={theme}
+      data-locale={locale}
+      data-testid="miren-devtools-root"
+    >
       {!isOpen && (
         <button
           type="button"
           data-testid="miren-devtools-toggle"
           className={`mfd-toggle mfd-toggle--${position}`}
           onClick={() => setIsOpen(true)}
-          title="Miren Flags DevTools (Cmd/Ctrl + Shift + F)"
+          title={t.toggleTooltip}
         >
           <span className={`mfd-dot mfd-dot--${snapshot.providerStatus}`} />
+          <FlagIcon size={14} />
           <span>Miren Flags</span>
           <span className="mfd-pill">{activeCount}</span>
           {issueCount > 0 && (
@@ -163,46 +219,130 @@ export function MirenFlagsDevtools({
           <div
             className="mfd-resize-handle"
             onMouseDown={handleResizeMouseDown}
-            title="Drag to resize"
+            title={t.resizeTooltip}
           />
           <div className="mfd-header">
             <div className="mfd-header-left">
               <span className="mfd-brand">
-                <span className={`mfd-dot mfd-dot--${snapshot.providerStatus}`} />
-                Miren Flags DevTools
+                <FlagIcon size={15} />
+                {t.brandName}
               </span>
-              <div className="mfd-tabs">
+
+              <Tooltip content={statusTooltip} placement="bottom">
+                <span
+                  className="mfd-status-chip"
+                  data-testid="miren-provider-status"
+                >
+                  <span
+                    className={`mfd-dot mfd-dot--${snapshot.providerStatus}`}
+                  />
+                  {statusLabel}
+                </span>
+              </Tooltip>
+
+              <div className="mfd-tabs" role="tablist">
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'flags'}
                   className={`mfd-tab ${activeTab === 'flags' ? 'mfd-tab--active' : ''}`}
                   onClick={() => setActiveTab('flags')}
+                  data-testid="miren-tab-flags"
                 >
-                  Flags ({allFlags.length})
+                  <FlagIcon size={13} />
+                  {t.tabFlags} ({allFlags.length})
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'context'}
                   className={`mfd-tab ${activeTab === 'context' ? 'mfd-tab--active' : ''}`}
                   onClick={() => setActiveTab('context')}
+                  data-testid="miren-tab-context"
                 >
-                  Context
+                  <SlidersIcon size={13} />
+                  {t.tabContext}
                 </button>
                 <button
                   type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'events'}
                   className={`mfd-tab ${activeTab === 'events' ? 'mfd-tab--active' : ''}`}
                   onClick={() => setActiveTab('events')}
+                  data-testid="miren-tab-events"
                 >
-                  Events &amp; Cache
+                  <ActivityIcon size={13} />
+                  {t.tabEvents}
                 </button>
               </div>
             </div>
-            <button
-              type="button"
-              className="mfd-btn mfd-btn--sm"
-              onClick={() => setIsOpen(false)}
-              title="Close (Cmd/Ctrl + Shift + F)"
-            >
-              Close
-            </button>
+
+            <div className="mfd-header-right">
+              <Tooltip content={t.languageSwitchTooltip} placement="bottom">
+                <div
+                  className="mfd-segmented"
+                  role="group"
+                  aria-label="Language"
+                  data-testid="miren-locale-switcher"
+                >
+                  <button
+                    type="button"
+                    className={`mfd-segmented-btn ${locale === 'en' ? 'mfd-segmented-btn--active' : ''}`}
+                    onClick={() => handleSetLocale('en')}
+                    data-testid="miren-locale-en"
+                  >
+                    EN
+                  </button>
+                  <button
+                    type="button"
+                    className={`mfd-segmented-btn ${locale === 'vi' ? 'mfd-segmented-btn--active' : ''}`}
+                    onClick={() => handleSetLocale('vi')}
+                    data-testid="miren-locale-vi"
+                  >
+                    VI
+                  </button>
+                </div>
+              </Tooltip>
+
+              <Tooltip content={t.themeSwitchTooltip} placement="bottom">
+                <div
+                  className="mfd-segmented"
+                  role="group"
+                  aria-label="Theme"
+                  data-testid="miren-theme-switcher"
+                >
+                  <button
+                    type="button"
+                    className={`mfd-segmented-btn ${theme === 'light' ? 'mfd-segmented-btn--active' : ''}`}
+                    onClick={() => handleSetTheme('light')}
+                    data-testid="miren-theme-light"
+                    aria-label={t.themeLight}
+                  >
+                    <SunIcon size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    className={`mfd-segmented-btn ${theme === 'dark' ? 'mfd-segmented-btn--active' : ''}`}
+                    onClick={() => handleSetTheme('dark')}
+                    data-testid="miren-theme-dark"
+                    aria-label={t.themeDark}
+                  >
+                    <MoonIcon size={12} />
+                  </button>
+                </div>
+              </Tooltip>
+
+              <button
+                type="button"
+                className="mfd-btn mfd-btn--sm"
+                onClick={() => setIsOpen(false)}
+                title={t.closeTooltip}
+                data-testid="miren-devtools-close"
+              >
+                <CloseIcon size={12} />
+                {t.close}
+              </button>
+            </div>
           </div>
 
           <div className="mfd-body">
@@ -212,7 +352,10 @@ export function MirenFlagsDevtools({
                 fullMode={snapshot.fullMode}
                 overrideCount={overrideCount}
                 dashboardUrl={dashboardUrl}
+                projectId={projectId}
+                environmentId={environmentId}
                 buildFlagUrl={buildFlagUrl}
+                t={t}
                 onSetOverride={(flagKey, valueType, value) =>
                   controller.setOverride(flagKey, valueType, value)
                 }
@@ -225,6 +368,7 @@ export function MirenFlagsDevtools({
                 context={snapshot.context}
                 contextVersion={snapshot.contextVersion}
                 presets={snapshot.presets}
+                t={t}
                 onApplyContext={(ctx) => controller.applyContext(ctx)}
                 onSavePreset={(name, ctx) => controller.savePreset(name, ctx)}
                 onDeletePreset={(id) => controller.deletePreset(id)}
@@ -238,6 +382,7 @@ export function MirenFlagsDevtools({
                 ofrepUrl={snapshot.ofrepUrl ?? ofrepUrl}
                 fullMode={snapshot.fullMode}
                 simulatedFault={snapshot.simulatedFault}
+                t={t}
                 onForceRefetch={() => controller.forceRefetch()}
                 onClearCache={() => controller.clearOfrepCache()}
                 onSimulateFault={(fault) => controller.simulateFault(fault)}
@@ -247,7 +392,7 @@ export function MirenFlagsDevtools({
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 
   return (
