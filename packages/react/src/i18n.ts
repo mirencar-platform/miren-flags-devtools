@@ -131,7 +131,7 @@ export interface Translations {
 export const TRANSLATIONS: Record<Locale, Translations> = {
   en: {
     brandName: 'Miren Flags DevTools',
-    toggleTooltip: 'Toggle Miren Flags DevTools (Cmd/Ctrl + Shift + F)',
+    toggleTooltip: 'Toggle Miren Flags DevTools (Cmd/Ctrl + Shift + F) — Drag to move',
     resizeTooltip: 'Drag to resize drawer height',
     close: 'Close',
     closeTooltip: 'Close DevTools (Cmd/Ctrl + Shift + F)',
@@ -265,7 +265,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
 
   vi: {
     brandName: 'Miren Flags DevTools',
-    toggleTooltip: 'Mở/Đóng Miren Flags DevTools (Cmd/Ctrl + Shift + F)',
+    toggleTooltip: 'Mở/Đóng Miren Flags DevTools (Cmd/Ctrl + Shift + F) — Kéo để di chuyển',
     resizeTooltip: 'Kéo để thay đổi chiều cao khung DevTools',
     close: 'Đóng',
     closeTooltip: 'Đóng DevTools (Cmd/Ctrl + Shift + F)',

@@ -24,6 +24,12 @@ import {
   saveStoredTheme,
   type ThemeMode,
 } from './theme.js';
+import {
+  clampTogglePosition,
+  loadStoredTogglePosition,
+  saveStoredTogglePosition,
+  type TogglePosition,
+} from './toggle-position.js';
 import { ContextTab } from './components/ContextTab.js';
 import { EventsCacheTab } from './components/EventsCacheTab.js';
 import { FlagsTab } from './components/FlagsTab.js';
@@ -45,7 +51,7 @@ export interface MirenFlagsDevtoolsProps {
   ofrepUrl?: string;
   domain?: string;
   defaultOpen?: boolean;
-  position?: 'bottom-left' | 'bottom-right';
+  position?: 'bottom-left' | 'bottom-right' | 'top-left' | 'top-right';
   defaultLocale?: Locale;
   defaultTheme?: ThemeMode;
 }
@@ -77,6 +83,11 @@ export function MirenFlagsDevtools({
   const [theme, setTheme] = useState<ThemeMode>(() =>
     loadStoredTheme(defaultTheme),
   );
+  const toggleBtnRef = useRef<HTMLButtonElement | null>(null);
+  const suppressToggleClickRef = useRef(false);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
+  const [togglePos, setTogglePos] = useState<TogglePosition | null>(null);
+  const [isDraggingToggle, setIsDraggingToggle] = useState(false);
 
   const t = TRANSLATIONS[locale];
 
@@ -150,6 +161,121 @@ export function MirenFlagsDevtools({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  // Load persisted floating toggle position on client mount (avoids SSR hydration mismatch)
+  useEffect(() => {
+    const stored = loadStoredTogglePosition();
+    if (!stored) return;
+    const rect = toggleBtnRef.current?.getBoundingClientRect();
+    setTogglePos(
+      clampTogglePosition(
+        stored,
+        rect?.width || 180,
+        rect?.height || 36,
+        window.innerWidth,
+        window.innerHeight,
+      ),
+    );
+  }, []);
+
+  // Re-clamp floating toggle position when viewport resizes
+  useEffect(() => {
+    if (!togglePos) return;
+    const onResize = () => {
+      const rect = toggleBtnRef.current?.getBoundingClientRect();
+      setTogglePos((prev) =>
+        prev
+          ? clampTogglePosition(
+              prev,
+              rect?.width || 180,
+              rect?.height || 36,
+              window.innerWidth,
+              window.innerHeight,
+            )
+          : null,
+      );
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, [togglePos !== null]);
+
+  // Clean up any active drag listeners on unmount
+  useEffect(() => {
+    return () => {
+      dragCleanupRef.current?.();
+    };
+  }, []);
+
+  const handleTogglePointerDown = (
+    event: React.PointerEvent<HTMLButtonElement>,
+  ) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+
+    dragCleanupRef.current?.();
+    const buttonEl = event.currentTarget;
+    const rect = buttonEl.getBoundingClientRect();
+    const startClientX = event.clientX;
+    const startClientY = event.clientY;
+    const startLeft = rect.left;
+    const startTop = rect.top;
+    const btnWidth = rect.width || 180;
+    const btnHeight = rect.height || 36;
+    let hasMoved = false;
+    let latestPos: TogglePosition | null = null;
+
+    const onPointerMove = (moveEvent: PointerEvent) => {
+      const dx = moveEvent.clientX - startClientX;
+      const dy = moveEvent.clientY - startClientY;
+      if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
+      if (!hasMoved) {
+        if (Math.hypot(dx, dy) < 5) return;
+        hasMoved = true;
+        suppressToggleClickRef.current = true;
+        setIsDraggingToggle(true);
+      }
+
+      const nextPos = clampTogglePosition(
+        { x: startLeft + dx, y: startTop + dy },
+        btnWidth,
+        btnHeight,
+        window.innerWidth,
+        window.innerHeight,
+      );
+      latestPos = nextPos;
+      setTogglePos(nextPos);
+    };
+
+    const cleanup = () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+      dragCleanupRef.current = null;
+    };
+
+    const onPointerUp = () => {
+      cleanup();
+      setIsDraggingToggle(false);
+      if (hasMoved && latestPos) {
+        saveStoredTogglePosition(latestPos);
+        window.setTimeout(() => {
+          suppressToggleClickRef.current = false;
+        }, 0);
+      }
+    };
+
+    dragCleanupRef.current = cleanup;
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+  };
+
+  const handleToggleClick = () => {
+    if (suppressToggleClickRef.current) {
+      suppressToggleClickRef.current = false;
+      return;
+    }
+    setIsOpen(true);
+  };
+
   const handleResizeMouseDown = (event: React.MouseEvent) => {
     event.preventDefault();
     const startY = event.clientY;
@@ -191,10 +317,22 @@ export function MirenFlagsDevtools({
     >
       {!isOpen && (
         <button
+          ref={toggleBtnRef}
           type="button"
           data-testid="miren-devtools-toggle"
-          className={`mfd-toggle mfd-toggle--${position}`}
-          onClick={() => setIsOpen(true)}
+          className={`mfd-toggle ${togglePos ? '' : `mfd-toggle--${position}`} ${isDraggingToggle ? 'mfd-toggle--dragging' : ''}`}
+          style={
+            togglePos
+              ? {
+                  left: `${togglePos.x}px`,
+                  top: `${togglePos.y}px`,
+                  right: 'auto',
+                  bottom: 'auto',
+                }
+              : undefined
+          }
+          onPointerDown={handleTogglePointerDown}
+          onClick={handleToggleClick}
           title={t.toggleTooltip}
         >
           <span className={`mfd-dot mfd-dot--${snapshot.providerStatus}`} />

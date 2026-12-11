@@ -106,7 +106,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 /* Floating Toggle Button */
 .mfd-toggle {
   position: fixed;
-  bottom: 16px;
   z-index: 999999;
   display: inline-flex;
   align-items: center;
@@ -117,18 +116,28 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   background: var(--bg-base);
   color: var(--text-primary);
   font-weight: 600;
-  cursor: pointer;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
   box-shadow: var(--shadow-toggle);
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
 }
 
-.mfd-toggle:hover {
+.mfd-toggle:hover:not(.mfd-toggle--dragging) {
   border-color: var(--accent);
   transform: translateY(-1px);
 }
 
-.mfd-toggle--bottom-right { right: 16px; }
-.mfd-toggle--bottom-left { left: 16px; }
+.mfd-toggle--dragging {
+  cursor: grabbing;
+  transition: none;
+  border-color: var(--accent);
+}
+
+.mfd-toggle--bottom-right { bottom: 16px; right: 16px; }
+.mfd-toggle--bottom-left { bottom: 16px; left: 16px; }
+.mfd-toggle--top-right { top: 16px; right: 16px; }
+.mfd-toggle--top-left { top: 16px; left: 16px; }
 
 .mfd-dot {
   width: 8px;

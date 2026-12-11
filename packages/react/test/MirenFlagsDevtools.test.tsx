@@ -206,4 +206,77 @@ describe("MirenFlagsDevtools React UI — Seam 2 (Shadow DOM)", () => {
     });
     expect(OpenFeature.getClient().getBooleanValue("dark-checkout", true)).toBe(false);
   });
+
+  it("allows dragging the floating toggle button freely, persists its position, and does not open drawer after drag", async () => {
+    Object.defineProperty(window, "innerWidth", { value: 1024, configurable: true });
+    Object.defineProperty(window, "innerHeight", { value: 768, configurable: true });
+
+    const { container, unmount } = render(
+      <MirenFlagsDevtools position="bottom-right" />,
+    );
+    const shadow = container.querySelector(
+      "[data-miren-flags-devtools-host]",
+    )!.shadowRoot!;
+
+    const toggleBtn = shadow.querySelector(
+      '[data-testid="miren-devtools-toggle"]',
+    ) as HTMLButtonElement;
+
+    toggleBtn.getBoundingClientRect = () =>
+      ({
+        left: 800,
+        top: 600,
+        width: 160,
+        height: 36,
+        right: 960,
+        bottom: 636,
+        x: 800,
+        y: 600,
+        toJSON: () => ({}),
+      }) as DOMRect;
+
+    fireEvent(
+      toggleBtn,
+      new MouseEvent("pointerdown", {
+        bubbles: true,
+        button: 0,
+        clientX: 850,
+        clientY: 610,
+      }),
+    );
+
+    act(() => {
+      window.dispatchEvent(
+        new MouseEvent("pointermove", { clientX: 250, clientY: 110 }),
+      );
+      window.dispatchEvent(new MouseEvent("pointerup"));
+    });
+
+    // Moved by (-600, -500) from (800, 600) => (200, 100)
+    expect(toggleBtn.style.left).toBe("200px");
+    expect(toggleBtn.style.top).toBe("100px");
+
+    // Releasing drag and firing click must NOT open drawer
+    fireEvent.click(toggleBtn);
+    expect(
+      shadow.querySelector('[data-testid="miren-devtools-drawer"]'),
+    ).toBeNull();
+
+    // Position persisted to localStorage and restored on next mount
+    expect(localStorage.getItem("miren-flags-devtools:toggle-position")).toBe(
+      JSON.stringify({ x: 200, y: 100 }),
+    );
+
+    unmount();
+
+    const remounted = render(<MirenFlagsDevtools position="bottom-right" />);
+    const remountedBtn = remounted.container
+      .querySelector("[data-miren-flags-devtools-host]")!
+      .shadowRoot!.querySelector(
+        '[data-testid="miren-devtools-toggle"]',
+      ) as HTMLButtonElement;
+
+    expect(remountedBtn.style.left).toBe("200px");
+    expect(remountedBtn.style.top).toBe("100px");
+  });
 });
