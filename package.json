@@ -1,6 +1,7 @@
 {
   "name": "miren-flags-devtools-monorepo",
   "private": true,
+  "license": "MIT",
   "packageManager": "pnpm@11.9.0",
   "engines": {
     "node": ">=22.0.0"
@@ -10,9 +11,13 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "test:watch": "vitest",
-    "dev:playground": "pnpm --filter @mirencar/flags-devtools-playground dev"
+    "dev:playground": "pnpm --filter @mirencar/flags-devtools-playground dev",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && pnpm -r --filter './packages/*' publish --access public --no-git-checks && pnpm changeset tag"
   },
   "devDependencies": {
+    "@changesets/cli": "^3.1.0",
     "@openfeature/web-sdk": "^1.10.0",
     "@testing-library/react": "^16.3.0",
     "@types/react": "^19.1.0",

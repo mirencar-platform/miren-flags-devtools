@@ -152,7 +152,7 @@ describe("MirenFlagsDevtools Core — Seam 1 (OpenFeature Web SDK)", () => {
 
   it("Full Mode withMirenDevtools persists Local Overrides, emits ConfigurationChanged, and supports fault simulation", async () => {
     const provider = withMirenDevtools(new InMemoryProvider(flags), {
-      ofrepUrl: "https://flags.mirencar.com",
+      ofrepUrl: "https://flags.example.com",
     });
     const controller = createMirenDevtoolsController();
     controller.attach();
@@ -205,7 +205,7 @@ describe("MirenFlagsDevtools Core — Seam 1 (OpenFeature Web SDK)", () => {
 
   it("omits empty Standard Context fields, persists Context Presets, and redacts secrets in cURL and logs", async () => {
     const controller = createMirenDevtoolsController({
-      ofrepUrl: "https://flags.mirencar.com",
+      ofrepUrl: "https://flags.example.com",
     });
     controller.attach();
 
@@ -236,7 +236,7 @@ describe("MirenFlagsDevtools Core — Seam 1 (OpenFeature Web SDK)", () => {
 
     const curl = buildRedactedOfrepCurl(
       ctx,
-      "https://flags.mirencar.com?token=secret123",
+      "https://flags.example.com?token=secret123",
     );
     expect(curl).toContain(REDACTED_CLIENT_KEY);
     expect(curl).not.toContain("secret123");

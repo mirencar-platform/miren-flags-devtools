@@ -2,6 +2,26 @@
   "name": "@mirencar/flags-devtools-core",
   "version": "0.1.0",
   "description": "Framework-agnostic OpenFeature DevTools engine for Miren Flags (OFREP 0.4.0)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mirencar-platform/miren-flags-devtools.git",
+    "directory": "packages/core"
+  },
+  "homepage": "https://github.com/mirencar-platform/miren-flags-devtools#readme",
+  "bugs": {
+    "url": "https://github.com/mirencar-platform/miren-flags-devtools/issues"
+  },
+  "keywords": [
+    "openfeature",
+    "ofrep",
+    "feature-flags",
+    "devtools",
+    "miren-flags"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.cjs",

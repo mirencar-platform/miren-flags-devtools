@@ -125,9 +125,9 @@ function loadSettings(): ConnectionSettings {
     if (raw) {
       const parsed = JSON.parse(raw) as Partial<ConnectionSettings>;
       return {
-        ofrepUrl: parsed.ofrepUrl ?? "https://flags.mirencar.com",
+        ofrepUrl: parsed.ofrepUrl ?? "https://flags.example.com",
         clientKey: parsed.clientKey ?? "",
-        dashboardUrl: parsed.dashboardUrl ?? "https://flags.mirencar.com",
+        dashboardUrl: parsed.dashboardUrl ?? "https://flags.example.com",
         projectId: parsed.projectId ?? "",
         environmentId: parsed.environmentId ?? "",
       };
@@ -136,9 +136,9 @@ function loadSettings(): ConnectionSettings {
     // ignore
   }
   return {
-    ofrepUrl: "https://flags.mirencar.com",
+    ofrepUrl: "https://flags.example.com",
     clientKey: "",
-    dashboardUrl: "https://flags.mirencar.com",
+    dashboardUrl: "https://flags.example.com",
     projectId: "",
     environmentId: "",
   };
@@ -517,7 +517,7 @@ export function App() {
               {t.ofrepBaseUrl}
             </div>
             <input
-              placeholder="https://flags.mirencar.com"
+              placeholder="https://flags.example.com"
               value={settings.ofrepUrl}
               onChange={(e) =>
                 setSettings((s) => ({ ...s, ofrepUrl: e.target.value }))
@@ -553,7 +553,7 @@ export function App() {
               {t.dashboardUrl}
             </div>
             <input
-              placeholder="https://flags.mirencar.com"
+              placeholder="https://flags.example.com"
               value={settings.dashboardUrl}
               onChange={(e) =>
                 setSettings((s) => ({ ...s, dashboardUrl: e.target.value }))

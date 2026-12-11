@@ -7,5 +7,10 @@ export default defineConfig({
   clean: true,
   sourcemap: true,
   treeshake: true,
-  external: ['react', 'react-dom', '@openfeature/web-sdk'],
+  external: [
+    'react',
+    'react-dom',
+    '@openfeature/web-sdk',
+    '@mirencar/flags-devtools-core',
+  ],
 });

@@ -81,14 +81,14 @@ describe("MirenFlagsDevtools React UI — Seam 2 (Shadow DOM)", () => {
           defaultVariant: "on",
         },
       }),
-      { ofrepUrl: "https://flags.mirencar.com" },
+      { ofrepUrl: "https://flags.example.com" },
     );
     await OpenFeature.setProviderAndWait(provider);
 
     const { container } = render(
       <MirenFlagsDevtools
         defaultOpen
-        dashboardUrl="https://flags.mirencar.com"
+        dashboardUrl="https://flags.example.com"
         projectId="proj-1"
         environmentId="env-dev"
       />,
@@ -112,7 +112,7 @@ describe("MirenFlagsDevtools React UI — Seam 2 (Shadow DOM)", () => {
     const dashboardLink = inspector.querySelector("a");
     expect(dashboardLink?.textContent).toContain("Open in Miren Dashboard");
     expect(dashboardLink?.getAttribute("href")).toBe(
-      "https://flags.mirencar.com/?project=proj-1&environment=env-dev",
+      "https://flags.example.com/?project=proj-1&environment=env-dev",
     );
 
     // Switch to Context tab, edit targetingKey, apply and save preset
