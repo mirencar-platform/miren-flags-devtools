@@ -1,3 +1,5 @@
+'use client';
+
 export { MirenFlagsDevtools } from './MirenFlagsDevtools.js';
 export type { MirenFlagsDevtoolsProps } from './MirenFlagsDevtools.js';
 export type { Locale } from './i18n.js';
