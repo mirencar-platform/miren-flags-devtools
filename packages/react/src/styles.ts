@@ -103,15 +103,17 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
   font-family: var(--font-mono);
 }
 
-/* Floating Toggle Button */
+/* Floating Toggle Button (Compact Circular Bubble) */
 .mfd-toggle {
   position: fixed;
   z-index: 999999;
+  width: 42px;
+  height: 42px;
+  padding: 0;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 9999px;
+  justify-content: center;
+  border-radius: 50%;
   border: 1px solid var(--border-strong);
   background: var(--bg-base);
   color: var(--text-primary);
@@ -125,13 +127,58 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 
 .mfd-toggle:hover:not(.mfd-toggle--dragging) {
   border-color: var(--accent);
-  transform: translateY(-1px);
+  transform: scale(1.06);
 }
 
 .mfd-toggle--dragging {
   cursor: grabbing;
   transition: none;
   border-color: var(--accent);
+  transform: scale(1.04);
+}
+
+.mfd-toggle-dot {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--bg-base);
+}
+
+.mfd-toggle-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border-strong);
+  pointer-events: none;
+}
+
+.mfd-toggle-badge--warn {
+  background: var(--red);
+  color: #ffffff;
+  border-color: var(--bg-base);
+}
+
+.mfd-toggle-badge--override {
+  top: -4px;
+  right: auto;
+  left: -4px;
+  background: var(--purple);
+  color: #ffffff;
+  border-color: var(--bg-base);
 }
 
 .mfd-toggle--bottom-right { bottom: 16px; right: 16px; }

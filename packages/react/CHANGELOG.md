@@ -1,5 +1,11 @@
 # @mirencar/flags-devtools
 
+## 0.1.3
+
+### Patch Changes
+
+- Redesign floating toggle button as a compact 42x42 circular icon bubble with corner status dot and count badges.
+
 ## 0.1.2
 
 ### Patch Changes

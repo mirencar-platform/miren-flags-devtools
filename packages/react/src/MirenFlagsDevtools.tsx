@@ -169,8 +169,8 @@ export function MirenFlagsDevtools({
     setTogglePos(
       clampTogglePosition(
         stored,
-        rect?.width || 180,
-        rect?.height || 36,
+        rect?.width || 42,
+        rect?.height || 42,
         window.innerWidth,
         window.innerHeight,
       ),
@@ -186,8 +186,8 @@ export function MirenFlagsDevtools({
         prev
           ? clampTogglePosition(
               prev,
-              rect?.width || 180,
-              rect?.height || 36,
+              rect?.width || 42,
+              rect?.height || 42,
               window.innerWidth,
               window.innerHeight,
             )
@@ -217,8 +217,8 @@ export function MirenFlagsDevtools({
     const startClientY = event.clientY;
     const startLeft = rect.left;
     const startTop = rect.top;
-    const btnWidth = rect.width || 180;
-    const btnHeight = rect.height || 36;
+    const btnWidth = rect.width || 42;
+    const btnHeight = rect.height || 42;
     let hasMoved = false;
     let latestPos: TogglePosition | null = null;
 
@@ -334,17 +334,22 @@ export function MirenFlagsDevtools({
           onPointerDown={handleTogglePointerDown}
           onClick={handleToggleClick}
           title={t.toggleTooltip}
+          aria-label={t.brandName}
         >
-          <span className={`mfd-dot mfd-dot--${snapshot.providerStatus}`} />
-          <FlagIcon size={14} />
-          <span>Miren Flags</span>
-          <span className="mfd-pill">{activeCount}</span>
-          {issueCount > 0 && (
-            <span className="mfd-pill mfd-pill--warn">!{issueCount}</span>
-          )}
+          <FlagIcon size={18} />
+          <span
+            className={`mfd-dot mfd-toggle-dot mfd-dot--${snapshot.providerStatus}`}
+          />
+          {issueCount > 0 ? (
+            <span className="mfd-toggle-badge mfd-toggle-badge--warn">
+              !{issueCount}
+            </span>
+          ) : activeCount > 0 ? (
+            <span className="mfd-toggle-badge">{activeCount}</span>
+          ) : null}
           {overrideCount > 0 && (
-            <span className="mfd-pill mfd-pill--override">
-              OVR {overrideCount}
+            <span className="mfd-toggle-badge mfd-toggle-badge--override">
+              {overrideCount}
             </span>
           )}
         </button>
